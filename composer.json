@@ -1,0 +1,79 @@
+{
+  "name": "laulaman/receipt-printer-symfony-bundle",
+  "description": "Symfony bundle integrating the laulaman/receipt-printer library",
+  "type": "symfony-bundle",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Laurens Laman",
+      "email": "laurens.laman@llaman.nl"
+    }
+  ],
+  "keywords": [
+    "receipt",
+    "printer",
+    "thermal",
+    "point-of-sale",
+    "POS",
+    "symfony",
+    "bundle"
+  ],
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../receipt-printer",
+      "options": {
+        "symlink": true
+      }
+    },
+    {
+      "type": "path",
+      "url": "../receipt-printer-driver-star-micronics",
+      "options": {
+        "symlink": true
+      }
+    },
+    {
+      "type": "path",
+      "url": "../receipt-printer-cloudprnt",
+      "options": {
+        "symlink": true
+      }
+    }
+  ],
+  "require": {
+    "php": "^8.2",
+    "laulaman/receipt-printer": "dev-main",
+    "laulaman/receipt-printer-driver-star-micronics": "dev-main",
+    "symfony/config": "^6.4|^7.0",
+    "symfony/dependency-injection": "^6.4|^7.0",
+    "symfony/http-foundation": "^6.4|^7.0",
+    "symfony/http-kernel": "^6.4|^7.0",
+    "symfony/routing": "^6.4|^7.0"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11",
+    "laulaman/receipt-printer-cloudprnt": "dev-main",
+    "doctrine/orm": "^3.0"
+  },
+  "suggest": {
+    "laulaman/receipt-printer-cloudprnt": "To let printers pull jobs via Star CloudPRNT (receipt_printer.cloudprnt)",
+    "doctrine/doctrine-bundle": "To store the CloudPRNT job queue in the database (cloudprnt.queue: doctrine)"
+  },
+  "autoload": {
+    "psr-4": {
+      "LauLaman\\ReceiptPrinter\\Symfony\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\Unit\\LauLaman\\ReceiptPrinter\\Symfony\\": "tests/unit/"
+    }
+  },
+  "scripts": {
+    "test": "vendor/bin/phpunit -c ./phpunit.xml",
+    "test-coverage": "vendor/bin/phpunit -c ./phpunit.xml --coverage-html coverage"
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
+}
