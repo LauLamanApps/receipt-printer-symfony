@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use LauLaman\ReceiptPrinter\Symfony\Controller\CloudPrntController;
+use LauLamanApps\ReceiptPrinter\Symfony\Controller\CloudPrntController;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 return static function (RoutingConfigurator $routes): void {

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace LauLaman\ReceiptPrinter\Symfony;
+namespace LauLamanApps\ReceiptPrinter\Symfony;
 
-use LauLaman\ReceiptPrinter\Application\Printer;
-use LauLaman\ReceiptPrinter\Application\PrinterFactory;
-use LauLaman\ReceiptPrinter\CloudPrnt\Queue\PrintJobQueueInterface;
-use LauLaman\ReceiptPrinter\CloudPrnt\Transport\CloudPrntQueueTransport;
-use LauLaman\ReceiptPrinter\Domain\Contract\PrinterDriverInterface;
-use LauLaman\ReceiptPrinter\Domain\Enum\PaperWidth;
-use LauLaman\ReceiptPrinter\Domain\PrinterSettings;
-use LauLaman\ReceiptPrinter\StarMicronics\PrinterModel;
-use LauLaman\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
+use LauLamanApps\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\Application\PrinterFactory;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\PrintJobQueueInterface;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Transport\CloudPrntQueueTransport;
+use LauLamanApps\ReceiptPrinter\Domain\Contract\PrinterDriverInterface;
+use LauLamanApps\ReceiptPrinter\Domain\Enum\PaperWidth;
+use LauLamanApps\ReceiptPrinter\Domain\PrinterSettings;
+use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterModel;
+use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 
 /**
  * Builds and caches Printer instances from the bundle configuration.
@@ -123,7 +123,7 @@ final class PrinterRegistry
         if (!class_exists(CloudPrntQueueTransport::class)) {
             throw new \LogicException(sprintf(
                 'Printer "%s" uses the cloudprnt transport, but Star CloudPRNT support is not installed. '
-                . 'Install it by running: composer require laulaman/receipt-printer-cloudprnt',
+                . 'Install it by running: composer require laulamanapps/receipt-printer-cloudprnt',
                 $name
             ));
         }

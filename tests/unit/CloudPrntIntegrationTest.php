@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\LauLaman\ReceiptPrinter\Symfony;
+namespace Tests\Unit\LauLamanApps\ReceiptPrinter\Symfony;
 
-use LauLaman\ReceiptPrinter\Application\Printer;
-use LauLaman\ReceiptPrinter\CloudPrnt\Server\CloudPrntServer;
-use LauLaman\ReceiptPrinter\Symfony\Controller\CloudPrntController;
-use LauLaman\ReceiptPrinter\Symfony\LauLamanReceiptPrinterBundle;
+use LauLamanApps\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Server\CloudPrntServer;
+use LauLamanApps\ReceiptPrinter\Symfony\Controller\CloudPrntController;
+use LauLamanApps\ReceiptPrinter\Symfony\LauLamanAppsReceiptPrinterBundle;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -39,7 +39,7 @@ final class CloudPrntIntegrationTest extends TestCase
 
     private function compileContainer(): ContainerBuilder
     {
-        $bundle = new LauLamanReceiptPrinterBundle();
+        $bundle = new LauLamanAppsReceiptPrinterBundle();
 
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
@@ -69,7 +69,7 @@ final class CloudPrntIntegrationTest extends TestCase
     {
         $container = $this->compileContainer();
 
-        $this->assertInstanceOf(CloudPrntServer::class, $container->get('laulaman_receipt_printer.cloudprnt.server'));
+        $this->assertInstanceOf(CloudPrntServer::class, $container->get('laulamanapps_receipt_printer.cloudprnt.server'));
         $this->assertInstanceOf(CloudPrntController::class, $container->get(CloudPrntController::class));
     }
 
@@ -84,7 +84,7 @@ final class CloudPrntIntegrationTest extends TestCase
         $controller = $container->get(CloudPrntController::class);
 
         // 1. The application prints a receipt: the job lands in the queue.
-        $receipt = \LauLaman\ReceiptPrinter\Domain\ReceiptBuilder::create()
+        $receipt = \LauLamanApps\ReceiptPrinter\Domain\ReceiptBuilder::create()
             ->text('CloudPRNT test')
             ->cut(partial: true)
             ->build();
@@ -154,7 +154,7 @@ final class CloudPrntIntegrationTest extends TestCase
     #[Test]
     public function itWiresTheDoctrineQueueWhenConfigured(): void
     {
-        $bundle = new LauLamanReceiptPrinterBundle();
+        $bundle = new LauLamanAppsReceiptPrinterBundle();
 
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
@@ -178,7 +178,7 @@ final class CloudPrntIntegrationTest extends TestCase
         $container->addCompilerPass(new class implements \Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface {
             public function process(ContainerBuilder $container): void
             {
-                $container->getDefinition('laulaman_receipt_printer.cloudprnt.queue')->setPublic(true);
+                $container->getDefinition('laulamanapps_receipt_printer.cloudprnt.queue')->setPublic(true);
             }
         });
 
@@ -186,15 +186,15 @@ final class CloudPrntIntegrationTest extends TestCase
         $container->set('doctrine.orm.entity_manager', $this->createMock(\Doctrine\ORM\EntityManagerInterface::class));
 
         $this->assertInstanceOf(
-            \LauLaman\ReceiptPrinter\CloudPrnt\Queue\Doctrine\DoctrinePrintJobQueue::class,
-            $container->get('laulaman_receipt_printer.cloudprnt.queue')
+            \LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\Doctrine\DoctrinePrintJobQueue::class,
+            $container->get('laulamanapps_receipt_printer.cloudprnt.queue')
         );
     }
 
     #[Test]
     public function itThrowsForACloudPrntPrinterWhenCloudPrntIsDisabled(): void
     {
-        $bundle = new LauLamanReceiptPrinterBundle();
+        $bundle = new LauLamanAppsReceiptPrinterBundle();
 
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\LauLaman\ReceiptPrinter\Symfony;
+namespace Tests\Unit\LauLamanApps\ReceiptPrinter\Symfony;
 
-use LauLaman\ReceiptPrinter\Application\Printer;
-use LauLaman\ReceiptPrinter\Symfony\LauLamanReceiptPrinterBundle;
-use LauLaman\ReceiptPrinter\Symfony\PrinterRegistry;
+use LauLamanApps\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\Symfony\LauLamanAppsReceiptPrinterBundle;
+use LauLamanApps\ReceiptPrinter\Symfony\PrinterRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -18,11 +18,11 @@ final class PrinterConsumer
     }
 }
 
-final class LauLamanReceiptPrinterBundleTest extends TestCase
+final class LauLamanAppsReceiptPrinterBundleTest extends TestCase
 {
     private function compileContainer(array $config, ?callable $configure = null): ContainerBuilder
     {
-        $bundle = new LauLamanReceiptPrinterBundle();
+        $bundle = new LauLamanAppsReceiptPrinterBundle();
 
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
@@ -66,7 +66,7 @@ final class LauLamanReceiptPrinterBundleTest extends TestCase
     {
         $container = $this->compileContainer(self::defaultConfig());
 
-        $registry = $container->get('laulaman_receipt_printer.printer_registry');
+        $registry = $container->get('laulamanapps_receipt_printer.printer_registry');
 
         $this->assertInstanceOf(PrinterRegistry::class, $registry);
         $this->assertSame(['front_desk', 'kitchen'], $registry->getPrinterNames());
@@ -77,8 +77,8 @@ final class LauLamanReceiptPrinterBundleTest extends TestCase
     {
         $container = $this->compileContainer(self::defaultConfig());
 
-        $this->assertInstanceOf(Printer::class, $container->get('laulaman_receipt_printer.printer.front_desk'));
-        $this->assertInstanceOf(Printer::class, $container->get('laulaman_receipt_printer.printer.kitchen'));
+        $this->assertInstanceOf(Printer::class, $container->get('laulamanapps_receipt_printer.printer.front_desk'));
+        $this->assertInstanceOf(Printer::class, $container->get('laulamanapps_receipt_printer.printer.kitchen'));
     }
 
     #[Test]
@@ -87,7 +87,7 @@ final class LauLamanReceiptPrinterBundleTest extends TestCase
         $container = $this->compileContainer(self::defaultConfig());
 
         $this->assertSame(
-            $container->get('laulaman_receipt_printer.printer.front_desk'),
+            $container->get('laulamanapps_receipt_printer.printer.front_desk'),
             $container->get(Printer::class)
         );
     }
@@ -98,7 +98,7 @@ final class LauLamanReceiptPrinterBundleTest extends TestCase
         $container = $this->compileContainer(self::defaultConfig() + ['default_printer' => 'kitchen']);
 
         $this->assertSame(
-            $container->get('laulaman_receipt_printer.printer.kitchen'),
+            $container->get('laulamanapps_receipt_printer.printer.kitchen'),
             $container->get(Printer::class)
         );
     }
@@ -114,7 +114,7 @@ final class LauLamanReceiptPrinterBundleTest extends TestCase
 
         $consumer = $container->get('test.consumer');
 
-        $this->assertSame($container->get('laulaman_receipt_printer.printer.kitchen'), $consumer->kitchenPrinter);
+        $this->assertSame($container->get('laulamanapps_receipt_printer.printer.kitchen'), $consumer->kitchenPrinter);
     }
 
     #[Test]
@@ -131,7 +131,7 @@ final class LauLamanReceiptPrinterBundleTest extends TestCase
     {
         $container = $this->compileContainer([]);
 
-        $registry = $container->get('laulaman_receipt_printer.printer_registry');
+        $registry = $container->get('laulamanapps_receipt_printer.printer_registry');
 
         $this->assertSame([], $registry->getPrinterNames());
         $this->assertFalse($container->has(Printer::class));

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace LauLaman\ReceiptPrinter\Symfony;
+namespace LauLamanApps\ReceiptPrinter\Symfony;
 
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
-use LauLaman\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\Application\Printer;
 use Symfony\Component\DependencyInjection\Definition;
-use LauLaman\ReceiptPrinter\CloudPrnt\Queue\Doctrine\DoctrinePrintJob;
-use LauLaman\ReceiptPrinter\CloudPrnt\Queue\Doctrine\DoctrinePrintJobQueue;
-use LauLaman\ReceiptPrinter\CloudPrnt\Queue\FilesystemPrintJobQueue;
-use LauLaman\ReceiptPrinter\CloudPrnt\Queue\PrintJobQueueInterface;
-use LauLaman\ReceiptPrinter\CloudPrnt\Server\CloudPrntServer;
-use LauLaman\ReceiptPrinter\StarMicronics\Driver\PrinterDriver;
-use LauLaman\ReceiptPrinter\StarMicronics\Driver\PrinterDriverFactory;
-use LauLaman\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
-use LauLaman\ReceiptPrinter\Symfony\Controller\CloudPrntController;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\Doctrine\DoctrinePrintJob;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\Doctrine\DoctrinePrintJobQueue;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\FilesystemPrintJobQueue;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\PrintJobQueueInterface;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Server\CloudPrntServer;
+use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriver;
+use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriverFactory;
+use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
+use LauLamanApps\ReceiptPrinter\Symfony\Controller\CloudPrntController;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -26,9 +26,9 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_se
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
-final class LauLamanReceiptPrinterBundle extends AbstractBundle
+final class LauLamanAppsReceiptPrinterBundle extends AbstractBundle
 {
-    public const DRIVER_TAG = 'laulaman_receipt_printer.driver';
+    public const DRIVER_TAG = 'laulamanapps_receipt_printer.driver';
 
     protected string $extensionAlias = 'receipt_printer';
 
@@ -47,7 +47,7 @@ final class LauLamanReceiptPrinterBundle extends AbstractBundle
 
             $container->addCompilerPass(new DoctrineOrmMappingsPass(
                 $driver,
-                ['LauLaman\ReceiptPrinter\CloudPrnt\Queue\Doctrine'],
+                ['LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\Doctrine'],
                 []
             ));
         }
@@ -120,12 +120,12 @@ final class LauLamanReceiptPrinterBundle extends AbstractBundle
     {
         $services = $container->services();
 
-        $services->set('laulaman_receipt_printer.driver.star_micronics', PrinterDriver::class)
+        $services->set('laulamanapps_receipt_printer.driver.star_micronics', PrinterDriver::class)
             ->factory([inline_service(PrinterDriverFactory::class), 'create'])
             ->tag(self::DRIVER_TAG);
 
-        $services->set('laulaman_receipt_printer.settings_factory.star_micronics', PrinterSettingsFactory::class);
-        $services->alias(PrinterSettingsFactory::class, 'laulaman_receipt_printer.settings_factory.star_micronics');
+        $services->set('laulamanapps_receipt_printer.settings_factory.star_micronics', PrinterSettingsFactory::class);
+        $services->alias(PrinterSettingsFactory::class, 'laulamanapps_receipt_printer.settings_factory.star_micronics');
 
         $cloudPrntEnabled = $config['cloudprnt']['enabled'];
 
@@ -141,51 +141,51 @@ final class LauLamanReceiptPrinterBundle extends AbstractBundle
 
             throw new \LogicException(sprintf(
                 'Star CloudPRNT support is not installed, but %s. '
-                . 'Install it by running: composer require laulaman/receipt-printer-cloudprnt',
+                . 'Install it by running: composer require laulamanapps/receipt-printer-cloudprnt',
                 $reason
             ));
         }
 
         if ($cloudPrntEnabled) {
             if ($config['cloudprnt']['queue'] === 'doctrine') {
-                $services->set('laulaman_receipt_printer.cloudprnt.queue', DoctrinePrintJobQueue::class)
+                $services->set('laulamanapps_receipt_printer.cloudprnt.queue', DoctrinePrintJobQueue::class)
                     ->args([service('doctrine.orm.entity_manager')]);
             } else {
-                $services->set('laulaman_receipt_printer.cloudprnt.queue', FilesystemPrintJobQueue::class)
+                $services->set('laulamanapps_receipt_printer.cloudprnt.queue', FilesystemPrintJobQueue::class)
                     ->args([$config['cloudprnt']['queue_dir']]);
             }
-            $services->alias(PrintJobQueueInterface::class, 'laulaman_receipt_printer.cloudprnt.queue');
+            $services->alias(PrintJobQueueInterface::class, 'laulamanapps_receipt_printer.cloudprnt.queue');
 
-            $services->set('laulaman_receipt_printer.cloudprnt.server', CloudPrntServer::class)
-                ->args([service('laulaman_receipt_printer.cloudprnt.queue')])
+            $services->set('laulamanapps_receipt_printer.cloudprnt.server', CloudPrntServer::class)
+                ->args([service('laulamanapps_receipt_printer.cloudprnt.queue')])
                 ->public();
-            $services->alias(CloudPrntServer::class, 'laulaman_receipt_printer.cloudprnt.server');
+            $services->alias(CloudPrntServer::class, 'laulamanapps_receipt_printer.cloudprnt.server');
 
             $services->set(CloudPrntController::class)
-                ->args([service('laulaman_receipt_printer.cloudprnt.server')])
+                ->args([service('laulamanapps_receipt_printer.cloudprnt.server')])
                 ->tag('controller.service_arguments')
                 ->public();
         }
 
-        $services->set('laulaman_receipt_printer.printer_registry', PrinterRegistry::class)
+        $services->set('laulamanapps_receipt_printer.printer_registry', PrinterRegistry::class)
             ->args([
                 tagged_iterator(self::DRIVER_TAG),
-                service('laulaman_receipt_printer.settings_factory.star_micronics'),
+                service('laulamanapps_receipt_printer.settings_factory.star_micronics'),
                 $config['printers'],
                 $config['default_printer'],
-                $cloudPrntEnabled ? service('laulaman_receipt_printer.cloudprnt.queue') : null,
+                $cloudPrntEnabled ? service('laulamanapps_receipt_printer.cloudprnt.queue') : null,
             ])
             ->public();
-        $services->alias(PrinterRegistry::class, 'laulaman_receipt_printer.printer_registry');
+        $services->alias(PrinterRegistry::class, 'laulamanapps_receipt_printer.printer_registry');
 
         foreach (array_keys($config['printers']) as $name) {
-            $services->set('laulaman_receipt_printer.printer.'.$name, Printer::class)
-                ->factory([service('laulaman_receipt_printer.printer_registry'), 'get'])
+            $services->set('laulamanapps_receipt_printer.printer.'.$name, Printer::class)
+                ->factory([service('laulamanapps_receipt_printer.printer_registry'), 'get'])
                 ->args([$name])
                 ->public();
 
             $builder->registerAliasForArgument(
-                'laulaman_receipt_printer.printer.'.$name,
+                'laulamanapps_receipt_printer.printer.'.$name,
                 Printer::class,
                 $name.'Printer'
             );
@@ -201,7 +201,7 @@ final class LauLamanReceiptPrinterBundle extends AbstractBundle
                 ));
             }
 
-            $services->alias(Printer::class, 'laulaman_receipt_printer.printer.'.$default)->public();
+            $services->alias(Printer::class, 'laulamanapps_receipt_printer.printer.'.$default)->public();
         }
     }
 }

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\LauLaman\ReceiptPrinter\Symfony;
+namespace Tests\Unit\LauLamanApps\ReceiptPrinter\Symfony;
 
-use LauLaman\ReceiptPrinter\Application\Printer;
-use LauLaman\ReceiptPrinter\StarMicronics\Driver\PrinterDriverFactory;
-use LauLaman\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
-use LauLaman\ReceiptPrinter\Symfony\PrinterRegistry;
+use LauLamanApps\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriverFactory;
+use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
+use LauLamanApps\ReceiptPrinter\Symfony\PrinterRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 

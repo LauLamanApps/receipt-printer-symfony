@@ -1,12 +1,12 @@
 # LauLaman Receipt Printer Symfony Bundle
 
-Symfony integration for [`laulaman/receipt-printer`](../receipt-printer). Configure your
+Symfony integration for [`laulamanapps/receipt-printer`](../receipt-printer). Configure your
 receipt printers in YAML and autowire ready-to-use `Printer` services.
 
 ## Installation
 
 ```bash
-composer require laulaman/receipt-printer-symfony-bundle
+composer require laulamanapps/receipt-printer-symfony-bundle
 ```
 
 Register the bundle (done automatically with Symfony Flex):
@@ -15,7 +15,7 @@ Register the bundle (done automatically with Symfony Flex):
 // config/bundles.php
 return [
     // ...
-    LauLaman\ReceiptPrinter\Symfony\LauLamanReceiptPrinterBundle::class => ['all' => true],
+    LauLamanApps\ReceiptPrinter\Symfony\LauLamanAppsReceiptPrinterBundle::class => ['all' => true],
 ];
 ```
 
@@ -57,8 +57,8 @@ The default printer autowires on the `Printer` type; additional printers autowir
 by name (`$frontDeskPrinter`, `$kitchenPrinter`):
 
 ```php
-use LauLaman\ReceiptPrinter\Application\Printer;
-use LauLaman\ReceiptPrinter\Domain\ReceiptBuilder;
+use LauLamanApps\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\Domain\ReceiptBuilder;
 
 final class ReceiptController
 {
@@ -83,7 +83,7 @@ final class ReceiptController
 Or fetch printers dynamically through the registry:
 
 ```php
-use LauLaman\ReceiptPrinter\Symfony\PrinterRegistry;
+use LauLamanApps\ReceiptPrinter\Symfony\PrinterRegistry;
 
 $printer = $registry->get('front_desk');
 $registry->getDefault()->print($receipt);
@@ -95,7 +95,7 @@ Let printers pull jobs over http(s) instead of pushing to them (useful behind
 NAT). CloudPRNT support ships as a separate package — install it first:
 
 ```bash
-composer require laulaman/receipt-printer-cloudprnt
+composer require laulamanapps/receipt-printer-cloudprnt
 ```
 
 (Enabling `receipt_printer.cloudprnt` or using a `cloudprnt` transport without
@@ -122,7 +122,7 @@ receipt_printer:
 ```yaml
 # config/routes/receipt_printer.yaml
 receipt_printer_cloudprnt:
-    resource: '@LauLamanReceiptPrinterBundle/config/routes.php'
+    resource: '@LauLamanAppsReceiptPrinterBundle/config/routes.php'
     prefix: /cloudprnt
     trailing_slash_on_root: false
 ```
@@ -138,7 +138,7 @@ migration (`doctrine:migrations:diff` && `doctrine:migrations:migrate`).
 
 ## Custom drivers
 
-Tag any `PrinterDriverInterface` service with `laulaman_receipt_printer.driver`
+Tag any `PrinterDriverInterface` service with `laulamanapps_receipt_printer.driver`
 to make it available to the registry. The Star Micronics driver is registered
 out of the box.
 

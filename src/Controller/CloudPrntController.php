@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace LauLaman\ReceiptPrinter\Symfony\Controller;
+namespace LauLamanApps\ReceiptPrinter\Symfony\Controller;
 
-use LauLaman\ReceiptPrinter\CloudPrnt\Protocol\JobConfirmation;
-use LauLaman\ReceiptPrinter\CloudPrnt\Protocol\JobRequest;
-use LauLaman\ReceiptPrinter\CloudPrnt\Protocol\PollRequest;
-use LauLaman\ReceiptPrinter\CloudPrnt\Server\CloudPrntServer;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Protocol\JobConfirmation;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Protocol\JobRequest;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Protocol\PollRequest;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Server\CloudPrntServer;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
