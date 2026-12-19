@@ -109,3 +109,7 @@ out of the box.
 composer install
 composer test
 ```
+
+## License
+
+[MIT](LICENSE)
