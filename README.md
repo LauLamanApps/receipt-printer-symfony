@@ -110,6 +110,23 @@ composer install
 composer test
 ```
 
+## Images from a URL
+
+Receipts with an image from a http(s) URL need this setting, because your server downloads the image:
+
+```yaml
+receipt_printer:
+    image_urls:
+        enabled: true
+        allowed_hosts: ['example.com', '*.example.com'] # empty: every public host
+        # allow_private_networks: false  # only safe when you control all URLs
+        # timeout: 5                     # seconds per image
+        # max_bytes: 5000000
+```
+
+It also applies to printers from `receipt-printer-cloudprnt-symfony`. To download images your own way, register a service for
+`LauLamanApps\ReceiptPrinter\StarMicronics\Image\ImageFetcher` and leave the setting off.
+
 ## License
 
 [MIT](LICENSE)

@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\LauLamanApps\ReceiptPrinter\Symfony;
 
 use LauLamanApps\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\Domain\Contract\PrinterTransportInterface;
+use LauLamanApps\ReceiptPrinter\Domain\Enum\PaperWidth;
+use LauLamanApps\ReceiptPrinter\Domain\ReceiptBuilder;
+use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterModel;
+use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 use LauLamanApps\ReceiptPrinter\Symfony\LauLamanAppsReceiptPrinterBundle;
 use LauLamanApps\ReceiptPrinter\Symfony\PrinterRegistry;
 use PHPUnit\Framework\Attributes\Test;
@@ -135,5 +140,40 @@ final class LauLamanAppsReceiptPrinterBundleTest extends TestCase
 
         $this->assertSame([], $registry->getPrinterNames());
         $this->assertFalse($container->has(Printer::class));
+    }
+
+    #[Test]
+    public function imageUrlsAreDisabledByDefault(): void
+    {
+        $container = $this->compileContainer(self::defaultConfig(), self::exposeDriver(...));
+
+        $this->expectExceptionMessage('is not enabled');
+        $this->encodeImageUrl($container);
+    }
+
+    #[Test]
+    public function itEnablesImageUrls(): void
+    {
+        $container = $this->compileContainer(
+            self::defaultConfig() + ['image_urls' => ['allowed_hosts' => ['example.org']]],
+            self::exposeDriver(...)
+        );
+
+        $this->expectExceptionMessage('host "example.com" is not allowed');
+        $this->encodeImageUrl($container);
+    }
+
+    private static function exposeDriver(ContainerBuilder $container): void
+    {
+        $container->setAlias('test.driver', 'laulamanapps_receipt_printer.driver.star_micronics')->setPublic(true);
+    }
+
+    private function encodeImageUrl(ContainerBuilder $container): void
+    {
+        $transport = $this->createStub(PrinterTransportInterface::class);
+        $settings = (new PrinterSettingsFactory())->create(PrinterModel::MC_PRINT2, PaperWidth::SMALL);
+
+        (new Printer($settings, $container->get('test.driver'), $transport))
+            ->print(ReceiptBuilder::create()->imageUrl('https://example.com/logo.png')->build());
     }
 }

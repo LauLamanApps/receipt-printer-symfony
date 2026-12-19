@@ -9,6 +9,8 @@ use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\PrintJobQueueInterface;
 use LauLamanApps\ReceiptPrinter\CloudPrnt\Transport\CloudPrntQueueTransport;
 use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriver;
 use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriverFactory;
+use LauLamanApps\ReceiptPrinter\StarMicronics\Image\HttpImageFetcher;
+use LauLamanApps\ReceiptPrinter\StarMicronics\Image\ImageFetcher;
 use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -33,6 +35,22 @@ final class LauLamanAppsReceiptPrinterBundle extends AbstractBundle
                 ->scalarNode('default_printer')
                     ->info('Name of the printer to autowire for the Printer type; defaults to the first configured printer.')
                     ->defaultNull()
+                ->end()
+                ->arrayNode('image_urls')
+                    ->info('Lets receipts contain images from a http(s) URL, which this server downloads.')
+                    ->canBeEnabled()
+                    ->children()
+                        ->arrayNode('allowed_hosts')
+                            ->info('E.g. "example.com" or "*.example.com"; empty allows every public host')
+                            ->scalarPrototype()->cannotBeEmpty()->end()
+                        ->end()
+                        ->booleanNode('allow_private_networks')
+                            ->info('Also allow hosts in your own network. Only safe when you control all URLs.')
+                            ->defaultFalse()
+                        ->end()
+                        ->integerNode('timeout')->info('Seconds per image')->min(1)->defaultValue(5)->end()
+                        ->integerNode('max_bytes')->info('Maximum file size')->min(1)->defaultValue(5_000_000)->end()
+                    ->end()
                 ->end()
                 ->arrayNode('printers')
                     ->useAttributeAsKey('name')
@@ -72,13 +90,26 @@ final class LauLamanAppsReceiptPrinterBundle extends AbstractBundle
         // @formatter:on
     }
 
-    /** @param array{default_printer: ?string, printers: array<string, array<string, mixed>>} $config */
+    /** @param array{default_printer: ?string, image_urls: array<string, mixed>, printers: array<string, array<string, mixed>>} $config */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $services = $container->services();
 
+        $imageUrls = $config['image_urls'];
+        if ($imageUrls['enabled']) {
+            $services->set('laulamanapps_receipt_printer.image_fetcher', HttpImageFetcher::class)
+                ->args([
+                    $imageUrls['allowed_hosts'],
+                    $imageUrls['allow_private_networks'],
+                    $imageUrls['timeout'],
+                    $imageUrls['max_bytes'],
+                ]);
+            $services->alias(ImageFetcher::class, 'laulamanapps_receipt_printer.image_fetcher');
+        }
+
         $services->set('laulamanapps_receipt_printer.driver.star_micronics', PrinterDriver::class)
             ->factory([inline_service(PrinterDriverFactory::class), 'create'])
+            ->args([service(ImageFetcher::class)->nullOnInvalid()])
             ->tag(self::DRIVER_TAG);
 
         $services->set('laulamanapps_receipt_printer.settings_factory.star_micronics', PrinterSettingsFactory::class);
