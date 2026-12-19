@@ -123,15 +123,15 @@ final class PrinterRegistry
         if (!class_exists(CloudPrntQueueTransport::class)) {
             throw new \LogicException(sprintf(
                 'Printer "%s" uses the cloudprnt transport, but Star CloudPRNT support is not installed. '
-                . 'Install it by running: composer require laulamanapps/receipt-printer-cloudprnt',
+                . 'Install it by running: composer require laulamanapps/receipt-printer-cloudprnt-symfony',
                 $name
             ));
         }
 
         if ($this->cloudPrntQueue === null) {
             throw new \LogicException(sprintf(
-                'Printer "%s" uses the cloudprnt transport, but CloudPRNT is not enabled. '
-                . 'Set "receipt_printer.cloudprnt.enabled: true".',
+                'Printer "%s" uses the cloudprnt transport, but there is no CloudPRNT job queue. '
+                . 'Install laulamanapps/receipt-printer-cloudprnt-symfony and register its bundle.',
                 $name
             ));
         }

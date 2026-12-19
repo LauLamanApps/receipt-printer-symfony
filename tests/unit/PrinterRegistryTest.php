@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\LauLamanApps\ReceiptPrinter\Symfony;
 
 use LauLamanApps\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\InMemoryPrintJobQueue;
+use LauLamanApps\ReceiptPrinter\Domain\ReceiptBuilder;
 use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriverFactory;
 use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 use LauLamanApps\ReceiptPrinter\Symfony\PrinterRegistry;
@@ -121,6 +123,40 @@ final class PrinterRegistryTest extends TestCase
         $this->expectExceptionMessageMatches('/"host" is required/');
 
         $registry->get('broken');
+    }
+
+    #[Test]
+    public function itQueuesReceiptsForACloudPrntPrinter(): void
+    {
+        $queue = new InMemoryPrintJobQueue();
+        $registry = new PrinterRegistry(
+            [(new PrinterDriverFactory())->create()],
+            new PrinterSettingsFactory(),
+            ['cloud' => self::cloudPrntPrinter()],
+            cloudPrntQueue: $queue
+        );
+
+        $registry->get('cloud')->print(ReceiptBuilder::create()->text('Hi')->build());
+
+        $this->assertStringContainsString('Hi', (string) $queue->peek('00:11:62:aa:bb:cc')?->payload);
+    }
+
+    #[Test]
+    public function itThrowsForACloudPrntPrinterWithoutAQueue(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageMatches('/no CloudPRNT job queue/');
+
+        $this->registry(['cloud' => self::cloudPrntPrinter()])->get('cloud');
+    }
+
+    private static function cloudPrntPrinter(): array
+    {
+        return [
+            'model' => 'mC-Print2',
+            'paper' => 'small',
+            'transport' => ['type' => 'cloudprnt', 'mac' => '00:11:62:aa:bb:cc'],
+        ];
     }
 
     #[Test]

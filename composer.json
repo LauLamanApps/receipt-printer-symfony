@@ -1,5 +1,5 @@
 {
-  "name": "laulamanapps/receipt-printer-symfony-bundle",
+  "name": "laulamanapps/receipt-printer-symfony",
   "description": "Symfony bundle integrating the laulamanapps/receipt-printer library",
   "type": "symfony-bundle",
   "license": "MIT",
@@ -43,22 +43,20 @@
   ],
   "require": {
     "php": "^8.2",
-    "laulamanapps/receipt-printer": "dev-main",
-    "laulamanapps/receipt-printer-driver-star-micronics": "dev-main",
-    "symfony/config": "^6.4|^7.0",
-    "symfony/dependency-injection": "^6.4|^7.0",
-    "symfony/http-foundation": "^6.4|^7.0",
-    "symfony/http-kernel": "^6.4|^7.0",
-    "symfony/routing": "^6.4|^7.0"
+    "laulamanapps/receipt-printer": "^1.0",
+    "laulamanapps/receipt-printer-driver-star-micronics": "^1.0",
+    "symfony/config": "^8.2",
+    "symfony/dependency-injection": "^8.2",
+    "symfony/http-foundation": "^8.2",
+    "symfony/http-kernel": "^8.2",
+    "symfony/routing": "^8.2"
   },
   "require-dev": {
     "phpunit/phpunit": "^11",
-    "laulamanapps/receipt-printer-cloudprnt": "dev-main",
-    "doctrine/orm": "^3.0"
+    "laulamanapps/receipt-printer-cloudprnt": "^1.0"
   },
   "suggest": {
-    "laulamanapps/receipt-printer-cloudprnt": "To let printers pull jobs via Star CloudPRNT (receipt_printer.cloudprnt)",
-    "doctrine/doctrine-bundle": "To store the CloudPRNT job queue in the database (cloudprnt.queue: doctrine)"
+    "laulamanapps/receipt-printer-cloudprnt-symfony": "To let printers pull jobs via Star CloudPRNT (the \"cloudprnt\" transport)"
   },
   "autoload": {
     "psr-4": {
@@ -73,6 +71,11 @@
   "scripts": {
     "test": "vendor/bin/phpunit -c ./phpunit.xml",
     "test-coverage": "vendor/bin/phpunit -c ./phpunit.xml --coverage-html coverage"
+  },
+  "extra": {
+    "branch-alias": {
+      "dev-main": "1.x-dev"
+    }
   },
   "minimum-stability": "dev",
   "prefer-stable": true

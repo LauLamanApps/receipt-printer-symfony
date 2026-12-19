@@ -1,12 +1,12 @@
 # LauLaman Receipt Printer Symfony Bundle
 
-Symfony integration for [`laulamanapps/receipt-printer`](../receipt-printer). Configure your
+Symfony integration for [`laulamanapps/receipt-printer`](https://github.com/LauLamanApps/receipt-printer). Configure your
 receipt printers in YAML and autowire ready-to-use `Printer` services.
 
 ## Installation
 
 ```bash
-composer require laulamanapps/receipt-printer-symfony-bundle
+composer require laulamanapps/receipt-printer-symfony
 ```
 
 Register the bundle (done automatically with Symfony Flex):
@@ -50,6 +50,7 @@ receipt_printer:
 | `cups`      | `printer_name` (required)            |
 | `bluetooth` | `address` (required), `channel` (1)  |
 | `ipp`       | `serial` (required)                  |
+| `cloudprnt` | `mac` (required), see below          |
 
 ## Usage
 
@@ -91,50 +92,10 @@ $registry->getDefault()->print($receipt);
 
 ## Star CloudPRNT (optional)
 
-Let printers pull jobs over http(s) instead of pushing to them (useful behind
-NAT). CloudPRNT support ships as a separate package — install it first:
-
-```bash
-composer require laulamanapps/receipt-printer-cloudprnt
-```
-
-(Enabling `receipt_printer.cloudprnt` or using a `cloudprnt` transport without
-it aborts container compilation with exactly that instruction.)
-
-Then enable the server and give the printer a `cloudprnt` transport:
-
-```yaml
-# config/packages/receipt_printer.yaml
-receipt_printer:
-    cloudprnt:
-        enabled: true
-        queue: doctrine   # or "filesystem" (default) with queue_dir
-        # queue_dir: '%kernel.project_dir%/var/cloudprnt'
-    printers:
-        front_desk:
-            model: 'mC-Print2'
-            paper: small
-            transport:
-                type: cloudprnt
-                mac: '00:11:62:aa:bb:cc'   # the printer's MAC address
-```
-
-```yaml
-# config/routes/receipt_printer.yaml
-receipt_printer_cloudprnt:
-    resource: '@LauLamanAppsReceiptPrinterBundle/config/routes.php'
-    prefix: /cloudprnt
-    trailing_slash_on_root: false
-```
-
-Point the printer's CloudPRNT server URL at `https://your-app/cloudprnt`.
-`$printer->print($receipt)` now enqueues a job which the printer downloads and
-prints on its next poll. The `CloudPrntServer` service is available for custom
-endpoints or re-queueing failed jobs.
-
-With `queue: doctrine` jobs are stored in the `cloudprnt_print_job` table.
-The entity mapping is registered automatically — just generate and run a
-migration (`doctrine:migrations:diff` && `doctrine:migrations:migrate`).
+Printers can also pull their jobs over http(s), which is useful behind NAT.
+Install
+[`laulamanapps/receipt-printer-cloudprnt-symfony`](https://github.com/LauLamanApps/receipt-printer-cloudprnt-symfony)
+and give the printer a `cloudprnt` transport with its `mac`.
 
 ## Custom drivers
 
