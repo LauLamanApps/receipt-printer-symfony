@@ -30,7 +30,7 @@ receipt_printer:
             model: 'mC-Print2'          # mC-Print2 | mC-Print3 | TSP650 II
             paper: small                 # small (58mm) | large (80mm)
             transport:
-                type: socket             # socket | usb | cups | bluetooth | ipp
+                type: socket             # socket | usb | cups | bluetooth | ipp | cloudprnt
                 host: 10.0.8.179
                 port: 9100
         kitchen:
@@ -103,13 +103,6 @@ Tag any `PrinterDriverInterface` service with `laulamanapps_receipt_printer.driv
 to make it available to the registry. The Star Micronics driver is registered
 out of the box.
 
-## Tests
-
-```bash
-composer install
-composer test
-```
-
 ## Images from a URL
 
 Receipts with an image from a http(s) URL need this setting, because your server downloads the image:
@@ -126,6 +119,13 @@ receipt_printer:
 
 It also applies to printers from `receipt-printer-cloudprnt-symfony`. To download images your own way, register a service for
 `LauLamanApps\ReceiptPrinter\StarMicronics\Image\ImageFetcher` and leave the setting off.
+
+## Tests
+
+```bash
+composer install
+composer test
+```
 
 ## License
 
