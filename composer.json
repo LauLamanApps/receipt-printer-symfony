@@ -29,7 +29,7 @@
     "symfony/routing": "^8.2"
   },
   "require-dev": {
-    "phpunit/phpunit": "^11",
+    "phpunit/phpunit": "^13",
     "laulamanapps/receipt-printer-cloudprnt": "^1.0"
   },
   "suggest": {
