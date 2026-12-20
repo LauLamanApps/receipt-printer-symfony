@@ -8,7 +8,6 @@ use LauLamanApps\ReceiptPrinter\Application\Printer;
 use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\InMemoryPrintJobQueue;
 use LauLamanApps\ReceiptPrinter\Domain\ReceiptBuilder;
 use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriverFactory;
-use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 use LauLamanApps\ReceiptPrinter\Symfony\PrinterRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -19,7 +18,6 @@ final class PrinterRegistryTest extends TestCase
     {
         return new PrinterRegistry(
             [(new PrinterDriverFactory())->create()],
-            new PrinterSettingsFactory(),
             $printers,
             $default
         );
@@ -131,7 +129,6 @@ final class PrinterRegistryTest extends TestCase
         $queue = new InMemoryPrintJobQueue();
         $registry = new PrinterRegistry(
             [(new PrinterDriverFactory())->create()],
-            new PrinterSettingsFactory(),
             ['cloud' => self::cloudPrntPrinter()],
             cloudPrntQueue: $queue
         );
@@ -168,5 +165,14 @@ final class PrinterRegistryTest extends TestCase
         $this->expectExceptionMessageMatches('/Unknown paper width/');
 
         $registry->get('a');
+    }
+
+    #[Test]
+    public function itNamesTheKnownModelsForAnUnknownModel(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown printer model "nope". Models of the installed drivers: mC-Print2, mC-Print3, TSP650 II.');
+
+        $this->registry(['a' => ['model' => 'nope'] + self::socketPrinter()])->get('a');
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\LauLamanApps\ReceiptPrinter\Symfony;
 
 use LauLamanApps\ReceiptPrinter\Application\Printer;
+use LauLamanApps\ReceiptPrinter\Domain\Contract\ImageFetcherInterface;
 use LauLamanApps\ReceiptPrinter\Domain\Contract\PrinterTransportInterface;
 use LauLamanApps\ReceiptPrinter\Domain\Enum\PaperWidth;
 use LauLamanApps\ReceiptPrinter\Domain\ReceiptBuilder;
@@ -13,8 +14,17 @@ use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 use LauLamanApps\ReceiptPrinter\Symfony\LauLamanAppsReceiptPrinterBundle;
 use LauLamanApps\ReceiptPrinter\Symfony\PrinterRegistry;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+
+final class OwnImageFetcher implements ImageFetcherInterface
+{
+    public function fetch(string $url): string
+    {
+        throw new \RuntimeException('own fetcher');
+    }
+}
 
 final class PrinterConsumer
 {
@@ -175,5 +185,57 @@ final class LauLamanAppsReceiptPrinterBundleTest extends TestCase
 
         (new Printer($settings, $container->get('test.driver'), $transport))
             ->print(ReceiptBuilder::create()->imageUrl('https://example.com/logo.png')->build());
+    }
+
+    #[Test]
+    public function itPrintsWithTheDriverOfAnotherBrand(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        $port = (int) substr(strrchr((string) stream_socket_get_name($server, false), ':'), 1);
+        $bar = ['model' => 'Acme A1', 'paper' => 'large', 'transport' => ['type' => 'socket', 'host' => '127.0.0.1', 'port' => $port]];
+        $config = self::defaultConfig();
+        $config['printers']['bar'] = $bar;
+        $container = $this->compileContainer($config, static function (ContainerBuilder $container): void {
+            $container->register(AcmeDriver::class, AcmeDriver::class)->setAutoconfigured(true);
+        });
+        $this->assertInstanceOf(Printer::class, $container->get('laulamanapps_receipt_printer.printer.front_desk'));
+
+        $container->get('laulamanapps_receipt_printer.printer.bar')->print(ReceiptBuilder::create()->text('Hi')->build());
+
+        $this->assertSame('ACME:Hi', fread(stream_socket_accept($server, 5), 100));
+    }
+
+    #[Test]
+    public function itPrintsADataUrlWithoutImageUrls(): void
+    {
+        $image = imagecreatetruecolor(8, 8); // black
+        ob_start();
+        imagepng($image);
+        $url = 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        $port = (int) substr(strrchr((string) stream_socket_get_name($server, false), ':'), 1);
+        $bar = ['model' => 'mC-Print2', 'paper' => 'small', 'transport' => ['type' => 'socket', 'host' => '127.0.0.1', 'port' => $port]];
+        $container = $this->compileContainer(['printers' => ['bar' => $bar]]);
+
+        $container->get(Printer::class)->print(ReceiptBuilder::create()->imageUrl($url)->build());
+
+        $this->assertStringContainsString(
+            "\x1B\x1D\x53\x01\x01\x00\x08\x00\x00".str_repeat("\xFF", 8),
+            (string) fread(stream_socket_accept($server, 5), 1000)
+        );
+    }
+
+    #[Test]
+    #[TestWith(['LauLamanApps\ReceiptPrinter\StarMicronics\Image\ImageFetcher'])]
+    #[TestWith([ImageFetcherInterface::class])]
+    public function itUsesTheImageFetcherOfTheApplication(string $id): void
+    {
+        $container = $this->compileContainer(self::defaultConfig(), static function (ContainerBuilder $container) use ($id): void {
+            self::exposeDriver($container);
+            $container->register($id, OwnImageFetcher::class);
+        });
+
+        $this->expectExceptionMessage('own fetcher');
+        $this->encodeImageUrl($container);
     }
 }

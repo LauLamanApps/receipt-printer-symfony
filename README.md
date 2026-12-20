@@ -1,7 +1,9 @@
-# LauLaman Receipt Printer Symfony Bundle
+# Receipt Printer for Symfony
 
-Symfony integration for [`laulamanapps/receipt-printer`](https://github.com/LauLamanApps/receipt-printer). Configure your
-receipt printers in YAML and autowire ready-to-use `Printer` services.
+Symfony bundle for [`receipt-printer`](https://github.com/LauLamanApps/receipt-printer). Set up your receipt printers in YAML and inject them as
+services.
+
+**[Full documentation](https://laulamanapps.github.io/receipt-printer/)** · [Symfony](https://laulamanapps.github.io/receipt-printer/frameworks/symfony/) · [Build a receipt](https://laulamanapps.github.io/receipt-printer/building-receipts/)
 
 ## Installation
 
@@ -9,17 +11,10 @@ receipt printers in YAML and autowire ready-to-use `Printer` services.
 composer require laulamanapps/receipt-printer-symfony
 ```
 
-Register the bundle (done automatically with Symfony Flex):
+Symfony Flex registers the bundle. Without Flex, add
+`LauLamanApps\ReceiptPrinter\Symfony\LauLamanAppsReceiptPrinterBundle` to `config/bundles.php`.
 
-```php
-// config/bundles.php
-return [
-    // ...
-    LauLamanApps\ReceiptPrinter\Symfony\LauLamanAppsReceiptPrinterBundle::class => ['all' => true],
-];
-```
-
-## Configuration
+## Quick reference
 
 ```yaml
 # config/packages/receipt_printer.yaml
@@ -27,98 +22,52 @@ receipt_printer:
     default_printer: front_desk
     printers:
         front_desk:
-            model: 'mC-Print2'          # mC-Print2 | mC-Print3 | TSP650 II
-            paper: small                 # small (58mm) | large (80mm)
+            model: 'mC-Print2' # mC-Print2 | mC-Print3 | TSP650 II
+            paper: small       # small (58 mm) | large (80 mm)
             transport:
-                type: socket             # socket | usb | cups | bluetooth | ipp | cloudprnt
-                host: 10.0.8.179
-                port: 9100
+                type: socket
+                host: 192.168.0.12
         kitchen:
-            model: 'mC-Print3'
+            model: 'TSP650 II'
             paper: large
             transport:
-                type: cups
-                printer_name: kitchen-printer
+                type: usb
+                device: /dev/usb/lp0
 ```
 
-### Transport options
-
-| type        | options                              |
-|-------------|--------------------------------------|
-| `socket`    | `host` (required), `port` (9100)     |
-| `usb`       | `device` (`/dev/usb/lp0`)            |
-| `cups`      | `printer_name` (required)            |
-| `bluetooth` | `address` (required), `channel` (1)  |
-| `ipp`       | `serial` (required)                  |
-| `cloudprnt` | `mac` (required), see below          |
-
-## Usage
-
-The default printer autowires on the `Printer` type; additional printers autowire
-by name (`$frontDeskPrinter`, `$kitchenPrinter`):
+| `type` | Options |
+|---|---|
+| `socket` | `host`, `port` (9100) |
+| `usb` | `device` (`/dev/usb/lp0`) |
+| `cups` | `printer_name` |
+| `bluetooth` | `address`, `channel` (1) |
+| `ipp` | `serial` |
+| `cloudprnt` | `mac`; needs [receipt-printer-cloudprnt-symfony](https://github.com/LauLamanApps/receipt-printer-cloudprnt-symfony) |
 
 ```php
 use LauLamanApps\ReceiptPrinter\Application\Printer;
 use LauLamanApps\ReceiptPrinter\Domain\ReceiptBuilder;
 
-final class ReceiptController
+final readonly class ReceiptPrinting
 {
     public function __construct(
-        private readonly Printer $printer,          // default_printer
-        private readonly Printer $kitchenPrinter,   // printers.kitchen
-    ) {}
+        private Printer $printer,        // default_printer
+        private Printer $kitchenPrinter, // printers.kitchen
+    ) {
+    }
 
-    public function print(): void
+    public function hello(): void
     {
-        $receipt = ReceiptBuilder::create()
-            ->text('Hello from Symfony')
-            ->newline()
-            ->cut(partial: true)
-            ->build();
-
-        $this->printer->print($receipt);
+        $this->printer->print(ReceiptBuilder::create()->text('Hello')->newline()->cut()->build());
     }
 }
 ```
 
-Or fetch printers dynamically through the registry:
-
-```php
-use LauLamanApps\ReceiptPrinter\Symfony\PrinterRegistry;
-
-$printer = $registry->get('front_desk');
-$registry->getDefault()->print($receipt);
-```
-
-## Star CloudPRNT (optional)
-
-Printers can also pull their jobs over http(s), which is useful behind NAT.
-Install
-[`laulamanapps/receipt-printer-cloudprnt-symfony`](https://github.com/LauLamanApps/receipt-printer-cloudprnt-symfony)
-and give the printer a `cloudprnt` transport with its `mac`.
-
-## Custom drivers
-
-Tag any `PrinterDriverInterface` service with `laulamanapps_receipt_printer.driver`
-to make it available to the registry. The Star Micronics driver is registered
-out of the box.
-
-## Images from a URL
-
-Receipts with an image from a http(s) URL need this setting, because your server downloads the image:
-
-```yaml
-receipt_printer:
-    image_urls:
-        enabled: true
-        allowed_hosts: ['example.com', '*.example.com'] # empty: every public host
-        # allow_private_networks: false  # only safe when you control all URLs
-        # timeout: 5                     # seconds per image
-        # max_bytes: 5000000
-```
-
-It also applies to printers from `receipt-printer-cloudprnt-symfony`. To download images your own way, register a service for
-`LauLamanApps\ReceiptPrinter\StarMicronics\Image\ImageFetcher` and leave the setting off.
+| To | Use |
+|---|---|
+| Choose a printer at runtime | `PrinterRegistry::get('kitchen')` |
+| [Allow images from a URL](https://laulamanapps.github.io/receipt-printer/frameworks/symfony/#images-from-a-url) | `image_urls` in the configuration |
+| [Add a driver for another brand](https://laulamanapps.github.io/receipt-printer/extending/#your-own-driver) | A service that implements `ConfigurablePrinterDriverInterface` |
 
 ## Tests
 

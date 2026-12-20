@@ -7,12 +7,14 @@ namespace LauLamanApps\ReceiptPrinter\Symfony;
 use LauLamanApps\ReceiptPrinter\Application\Printer;
 use LauLamanApps\ReceiptPrinter\CloudPrnt\Queue\PrintJobQueueInterface;
 use LauLamanApps\ReceiptPrinter\CloudPrnt\Transport\CloudPrntQueueTransport;
+use LauLamanApps\ReceiptPrinter\Domain\Contract\ConfigurablePrinterDriverInterface;
+use LauLamanApps\ReceiptPrinter\Domain\Contract\ImageFetcherInterface;
+use LauLamanApps\ReceiptPrinter\Infrastructure\Image\HttpImageFetcher;
 use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriver;
 use LauLamanApps\ReceiptPrinter\StarMicronics\Driver\PrinterDriverFactory;
-use LauLamanApps\ReceiptPrinter\StarMicronics\Image\HttpImageFetcher;
-use LauLamanApps\ReceiptPrinter\StarMicronics\Image\ImageFetcher;
 use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
@@ -24,6 +26,9 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
 final class LauLamanAppsReceiptPrinterBundle extends AbstractBundle
 {
     public const DRIVER_TAG = 'laulamanapps_receipt_printer.driver';
+
+    /** Where the interface was before receipt-printer 1.3; applications may have a service with this name. */
+    private const OLD_IMAGE_FETCHER = 'LauLamanApps\ReceiptPrinter\StarMicronics\Image\ImageFetcher';
 
     protected string $extensionAlias = 'receipt_printer';
 
@@ -57,7 +62,7 @@ final class LauLamanAppsReceiptPrinterBundle extends AbstractBundle
                     ->arrayPrototype()
                         ->children()
                             ->scalarNode('model')
-                                ->info('Printer model, e.g. "mC-Print2", "mC-Print3", "TSP650 II"')
+                                ->info('Name of a model of an installed driver; the Star driver has "mC-Print2", "mC-Print3" and "TSP650 II"')
                                 ->isRequired()
                                 ->cannotBeEmpty()
                             ->end()
@@ -90,10 +95,28 @@ final class LauLamanAppsReceiptPrinterBundle extends AbstractBundle
         // @formatter:on
     }
 
+    public function build(ContainerBuilder $container): void
+    {
+        $container->addCompilerPass(new class(self::OLD_IMAGE_FETCHER) implements CompilerPassInterface {
+            public function __construct(private readonly string $oldName)
+            {
+            }
+
+            public function process(ContainerBuilder $container): void
+            {
+                if ($container->has($this->oldName) && !$container->has(ImageFetcherInterface::class)) {
+                    $container->setAlias(ImageFetcherInterface::class, $this->oldName);
+                }
+            }
+        });
+    }
+
     /** @param array{default_printer: ?string, image_urls: array<string, mixed>, printers: array<string, array<string, mixed>>} $config */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $services = $container->services();
+
+        $builder->registerForAutoconfiguration(ConfigurablePrinterDriverInterface::class)->addTag(self::DRIVER_TAG);
 
         $imageUrls = $config['image_urls'];
         if ($imageUrls['enabled']) {
@@ -104,12 +127,13 @@ final class LauLamanAppsReceiptPrinterBundle extends AbstractBundle
                     $imageUrls['timeout'],
                     $imageUrls['max_bytes'],
                 ]);
-            $services->alias(ImageFetcher::class, 'laulamanapps_receipt_printer.image_fetcher');
+            $services->alias(ImageFetcherInterface::class, 'laulamanapps_receipt_printer.image_fetcher');
+            $services->alias(self::OLD_IMAGE_FETCHER, 'laulamanapps_receipt_printer.image_fetcher');
         }
 
         $services->set('laulamanapps_receipt_printer.driver.star_micronics', PrinterDriver::class)
             ->factory([inline_service(PrinterDriverFactory::class), 'create'])
-            ->args([service(ImageFetcher::class)->nullOnInvalid()])
+            ->args([service(ImageFetcherInterface::class)->nullOnInvalid()])
             ->tag(self::DRIVER_TAG);
 
         $services->set('laulamanapps_receipt_printer.settings_factory.star_micronics', PrinterSettingsFactory::class);
@@ -131,7 +155,6 @@ final class LauLamanAppsReceiptPrinterBundle extends AbstractBundle
         $services->set('laulamanapps_receipt_printer.printer_registry', PrinterRegistry::class)
             ->args([
                 tagged_iterator(self::DRIVER_TAG),
-                service('laulamanapps_receipt_printer.settings_factory.star_micronics'),
                 $config['printers'],
                 $config['default_printer'],
                 // Provided by receipt-printer-cloudprnt-symfony, or by the application.

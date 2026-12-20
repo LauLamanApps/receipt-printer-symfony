@@ -11,8 +11,6 @@ use LauLamanApps\ReceiptPrinter\CloudPrnt\Transport\CloudPrntQueueTransport;
 use LauLamanApps\ReceiptPrinter\Domain\Contract\PrinterDriverInterface;
 use LauLamanApps\ReceiptPrinter\Domain\Enum\PaperWidth;
 use LauLamanApps\ReceiptPrinter\Domain\PrinterSettings;
-use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterModel;
-use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 
 /**
  * Builds and caches Printer instances from the bundle configuration.
@@ -20,9 +18,6 @@ use LauLamanApps\ReceiptPrinter\StarMicronics\PrinterSettingsFactory;
 final class PrinterRegistry
 {
     private readonly PrinterFactory $printerFactory;
-
-    /** @var list<PrinterDriverInterface> */
-    private readonly array $drivers;
 
     /** @var array<string, Printer> */
     private array $printers = [];
@@ -33,16 +28,11 @@ final class PrinterRegistry
      */
     public function __construct(
         iterable $drivers,
-        private readonly PrinterSettingsFactory $settingsFactory,
         private readonly array $printersConfig,
         private readonly ?string $defaultPrinter = null,
         private readonly ?PrintJobQueueInterface $cloudPrntQueue = null,
     ) {
-        $this->drivers = iterator_to_array(
-            $drivers instanceof \Traversable ? $drivers : new \ArrayIterator($drivers),
-            false
-        );
-        $this->printerFactory = new PrinterFactory(...$this->drivers);
+        $this->printerFactory = new PrinterFactory(...iterator_to_array($drivers, false));
     }
 
     /** @return list<string> */
@@ -83,8 +73,8 @@ final class PrinterRegistry
     /** @param array{model: string, paper: string, transport: array<string, mixed>} $config */
     private function build(string $name, array $config): Printer
     {
-        $settings = $this->settingsFactory->create(
-            PrinterModel::from($config['model']),
+        $settings = $this->printerFactory->settings(
+            $config['model'],
             match ($config['paper']) {
                 'small' => PaperWidth::SMALL,
                 'large' => PaperWidth::LARGE,
@@ -136,17 +126,10 @@ final class PrinterRegistry
             ));
         }
 
-        foreach ($this->drivers as $driver) {
-            if ($driver->supports($settings->model)) {
-                return new Printer(
-                    $settings,
-                    $driver,
-                    new CloudPrntQueueTransport($this->cloudPrntQueue, $this->required($name, $transport, 'mac'))
-                );
-            }
-        }
-
-        throw new \LogicException("No transformer implemented for model: {$settings->model->name}");
+        return $this->printerFactory->transport(
+            $settings,
+            new CloudPrntQueueTransport($this->cloudPrntQueue, $this->required($name, $transport, 'mac'))
+        );
     }
 
     /** @param array<string, mixed> $transport */
